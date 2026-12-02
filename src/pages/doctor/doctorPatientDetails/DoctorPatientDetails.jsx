@@ -5,6 +5,7 @@ import PatientDetailsLayout from "../../../components/patientDetails/PatientDeta
 import usePatientOverview from "../../../components/patientDetails/usePatientOverview";
 import { usePatientMedicalHistoryStore } from "../../../store/patientMedicalHistoryStore";
 import { usePatientCareStore } from "../../../store/patientCareStore";
+import { usePatientTreatmentStore } from "../../../store/patientTreatmentStore";
 import { usePatientDiagnosticsStore } from "../../../store/patientDiagnosticsStore";
 import { doctorPatientTabs } from "./doctorPatientTabs";
 
@@ -67,6 +68,10 @@ const DoctorPatientDetails = ({
   // Same for the Patient Care appointments.
   const resetPatientCare = usePatientCareStore((state) => state.reset);
   useEffect(() => () => resetPatientCare(), [patientId, resetPatientCare]);
+
+  // And for the Treatment (chemotherapy / medications) lists.
+  const resetTreatment = usePatientTreatmentStore((state) => state.reset);
+  useEffect(() => () => resetTreatment(), [patientId, resetTreatment]);
 
   // And for the Diagnostics lists.
   const resetDiagnostics = usePatientDiagnosticsStore((state) => state.reset);

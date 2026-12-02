@@ -8,6 +8,7 @@ import { usePatientOverviewStore } from "./patientOverviewStore";
 import { usePatientMedicalHistoryStore } from "./patientMedicalHistoryStore";
 import { usePatientCareStore } from "./patientCareStore";
 import { usePatientDiagnosticsStore } from "./patientDiagnosticsStore";
+import { usePatientTreatmentStore } from "./patientTreatmentStore";
 import { releaseDiagnosticFiles } from "../services/diagnosticsFileService";
 import { usePatientStore } from "./patientStore";
 import { useUserStore } from "./userStore";
@@ -20,6 +21,7 @@ const SESSION_STORES = [
   usePatientMedicalHistoryStore,
   usePatientCareStore,
   usePatientDiagnosticsStore,
+  usePatientTreatmentStore,
   usePatientStore,
   useUserStore,
   useAssignmentStore,

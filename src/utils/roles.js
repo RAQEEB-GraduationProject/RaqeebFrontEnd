@@ -30,3 +30,8 @@ export const canAddPatientCare = canAddMedicalHistory;
 // the user). Hides the action only; the backend still decides.
 export const canUploadDiagnostics = (role) =>
   role === ROLES.ADMIN || role === ROLES.DOCTOR || role === ROLES.NURSE;
+
+// POST / PUT on /Patients/{id}/treatments and /chemotherapy are
+// [Authorize(Roles = "Admin,Doctor,Nurse")]. Hides the actions only; the
+// backend still decides.
+export const canEditTreatment = canUploadDiagnostics;

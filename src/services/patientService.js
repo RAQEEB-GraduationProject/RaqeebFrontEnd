@@ -191,6 +191,58 @@ const appendIfFilled = (form, name, value) => {
   if (typeof value === "string" && value.trim()) form.append(name, value.trim());
 };
 
+// One chemotherapy record (GET/POST/PUT /Patients/{id}/chemotherapy). Dates are
+// "yyyy-MM-dd" clinic values; the cycle numbers are kept as the backend sends them.
+const mapChemotherapy = (item) => ({
+  id: item.id,
+  protocolName: textOrNull(item.protocolName) ?? "Unnamed protocol",
+  startDate: textOrNull(item.startDate),
+  totalCycles: numberOrNull(item.totalCycles),
+  currentCycle: numberOrNull(item.currentCycle),
+  currentCycleDay: numberOrNull(item.currentCycleDay),
+  doseAdjustment: textOrNull(item.doseAdjustment),
+  treatmentStatus: textOrNull(item.treatmentStatus),
+  notes: textOrNull(item.notes),
+});
+
+// One medication (GET/POST/PUT /Patients/{id}/treatments). Only medicationName
+// and status are always present.
+const mapTreatment = (item) => ({
+  id: item.id,
+  medicationName: textOrNull(item.medicationName) ?? "Unnamed medication",
+  dose: textOrNull(item.dose),
+  frequency: textOrNull(item.frequency),
+  route: textOrNull(item.route),
+  startDate: textOrNull(item.startDate),
+  endDate: textOrNull(item.endDate),
+  instructions: textOrNull(item.instructions),
+  status: textOrNull(item.status),
+});
+
+// Request bodies. `values` are form texts. PUT replaces the whole record, so
+// the same complete body serves POST and PUT; "" becomes null (= cleared).
+const chemotherapyBody = (values) => ({
+  protocolName: values.protocolName.trim(),
+  startDate: values.startDate,
+  totalCycles: Number(values.totalCycles),
+  currentCycle: Number(values.currentCycle),
+  currentCycleDay: Number(values.currentCycleDay),
+  doseAdjustment: textOrNull(values.doseAdjustment),
+  treatmentStatus: values.treatmentStatus,
+  notes: textOrNull(values.notes),
+});
+
+const treatmentBody = (values) => ({
+  medicationName: values.medicationName.trim(),
+  dose: textOrNull(values.dose),
+  frequency: textOrNull(values.frequency),
+  route: textOrNull(values.route),
+  startDate: values.startDate || null,
+  endDate: values.endDate || null,
+  instructions: textOrNull(values.instructions),
+  status: values.status,
+});
+
 const patientService = {
   // GET {VITE_API_BASE_URL}/Patients
   async getPatients() {
@@ -391,6 +443,67 @@ const patientService = {
     );
 
     return data ? mapImagingRecord(data) : null;
+  },
+
+  // GET {VITE_API_BASE_URL}/Patients/{patientId}/chemotherapy (any role with
+  // access to the patient; 404 otherwise). Newest start date first.
+  async getChemotherapy(patientId) {
+    const { data } = await api.get(`/Patients/${encodeURIComponent(patientId)}/chemotherapy`);
+
+    return mapDiagnosticList(data, mapChemotherapy);
+  },
+
+  // POST .../chemotherapy (Admin, Doctor, Nurse). 201 -> the created record.
+  // body: { protocolName, startDate, totalCycles, currentCycle, currentCycleDay,
+  //         doseAdjustment | null, treatmentStatus: Active|Completed|On Hold, notes | null }
+  async addChemotherapy(patientId, values) {
+    const { data } = await api.post(
+      `/Patients/${encodeURIComponent(patientId)}/chemotherapy`,
+      chemotherapyBody(values),
+    );
+
+    return data ? mapChemotherapy(data) : null;
+  },
+
+  // PUT .../chemotherapy/{id} (same roles): full replacement, same body as POST.
+  async updateChemotherapy(patientId, id, values) {
+    const { data } = await api.put(
+      `/Patients/${encodeURIComponent(patientId)}/chemotherapy/${encodeURIComponent(id)}`,
+      chemotherapyBody(values),
+    );
+
+    return data ? mapChemotherapy(data) : null;
+  },
+
+  // GET {VITE_API_BASE_URL}/Patients/{patientId}/treatments (medications; same
+  // access rule as the chemotherapy list).
+  async getTreatments(patientId) {
+    const { data } = await api.get(`/Patients/${encodeURIComponent(patientId)}/treatments`);
+
+    return mapDiagnosticList(data, mapTreatment);
+  },
+
+  // POST .../treatments (Admin, Doctor, Nurse). 201 -> the created record.
+  // body: { medicationName, dose | null, frequency | null, route | null,
+  //         startDate | null, endDate | null, instructions | null,
+  //         status: Active|Discontinued }
+  async addTreatment(patientId, values) {
+    const { data } = await api.post(
+      `/Patients/${encodeURIComponent(patientId)}/treatments`,
+      treatmentBody(values),
+    );
+
+    return data ? mapTreatment(data) : null;
+  },
+
+  // PUT .../treatments/{id} (same roles): full replacement, same body as POST.
+  async updateTreatment(patientId, id, values) {
+    const { data } = await api.put(
+      `/Patients/${encodeURIComponent(patientId)}/treatments/${encodeURIComponent(id)}`,
+      treatmentBody(values),
+    );
+
+    return data ? mapTreatment(data) : null;
   },
 };
 
