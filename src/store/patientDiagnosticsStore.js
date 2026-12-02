@@ -3,7 +3,7 @@ import patientService from "../services/patientService";
 import getErrorMessage from "../utils/getErrorMessage";
 
 /*
-  Diagnostics (read-only) of ONE patient at a time:
+  Diagnostics of ONE patient (re-read after an upload, see UploadDiagnosticDrawer) at a time:
     GET /Patients/{patientId}/diagnostics/labs     -> `labs`
     GET /Patients/{patientId}/diagnostics/imaging  -> `imaging`
   The two lists load and fail independently. Each records the `patientId` it

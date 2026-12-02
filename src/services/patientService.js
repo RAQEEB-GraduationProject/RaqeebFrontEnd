@@ -179,6 +179,18 @@ const mapDiagnosticList = (data, mapItem) => {
   return data.map(mapItem);
 };
 
+// Uploads are multipart/form-data. api's default "Content-Type: application/json"
+// must be removed for these calls: axios would otherwise serialise the FormData
+// as JSON (the file lost) and the backend, which only accepts multipart on
+// these routes, answers "API endpoint not found". Without it the browser writes
+// multipart/form-data with its own boundary. A file can take longer than JSON.
+const UPLOAD_CONFIG = { timeout: 60_000, headers: { "Content-Type": undefined } };
+
+// Optional form fields are left out when empty, never sent as "".
+const appendIfFilled = (form, name, value) => {
+  if (typeof value === "string" && value.trim()) form.append(name, value.trim());
+};
+
 const patientService = {
   // GET {VITE_API_BASE_URL}/Patients
   async getPatients() {
@@ -338,6 +350,47 @@ const patientService = {
     );
 
     return mapDiagnosticList(data, mapImagingRecord);
+  },
+
+  // POST {VITE_API_BASE_URL}/Patients/{patientId}/diagnostics/labs
+  // (Admin, Doctor, Nurse). multipart/form-data: TestName, RecordedAt, File
+  // (a PDF) are required; ResultValue, Unit, Flag are optional. 201 -> the
+  // created lab result.
+  async uploadLabResult(patientId, { testName, recordedAt, resultValue, unit, flag, file }) {
+    const form = new FormData();
+    form.append("TestName", testName.trim());
+    form.append("RecordedAt", recordedAt);
+    appendIfFilled(form, "ResultValue", resultValue);
+    appendIfFilled(form, "Unit", unit);
+    appendIfFilled(form, "Flag", flag);
+    form.append("File", file, file.name);
+
+    const { data } = await api.post(
+      `/Patients/${encodeURIComponent(patientId)}/diagnostics/labs`,
+      form,
+      UPLOAD_CONFIG,
+    );
+
+    return data ? mapLabResult(data) : null;
+  },
+
+  // POST {VITE_API_BASE_URL}/Patients/{patientId}/diagnostics/imaging (same
+  // access rule). multipart/form-data: StudyName, StudyDate, File (a PDF) are
+  // required; Finding is optional. 201 -> the created imaging record.
+  async uploadImagingRecord(patientId, { studyName, studyDate, finding, file }) {
+    const form = new FormData();
+    form.append("StudyName", studyName.trim());
+    form.append("StudyDate", studyDate);
+    appendIfFilled(form, "Finding", finding);
+    form.append("File", file, file.name);
+
+    const { data } = await api.post(
+      `/Patients/${encodeURIComponent(patientId)}/diagnostics/imaging`,
+      form,
+      UPLOAD_CONFIG,
+    );
+
+    return data ? mapImagingRecord(data) : null;
   },
 };
 

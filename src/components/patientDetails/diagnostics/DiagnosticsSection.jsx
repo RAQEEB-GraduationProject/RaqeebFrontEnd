@@ -56,6 +56,7 @@ const DiagnosticsSection = ({
   filters,
   onClearFilters,
   summary,
+  action,
 }) => {
   const { items, isLoading, error, retry } = list;
 
@@ -151,11 +152,14 @@ const DiagnosticsSection = ({
 
   return (
     <section aria-label={title} className="space-y-6">
-      <div>
-        <h2 className="text-4xl font-medium text-ink">{title}</h2>
-        <p className="mt-2 text-base text-muted-strong">
-          Diagnostics · {patientName} clinical record
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 className="text-4xl font-medium text-ink">{title}</h2>
+          <p className="mt-2 text-base text-muted-strong">
+            Diagnostics · {patientName} clinical record
+          </p>
+        </div>
+        {action}
       </div>
 
       {body}

@@ -3,6 +3,7 @@ import { useState } from "react";
 import DiagnosticFileActions from "./DiagnosticFileActions";
 import DiagnosticsSection from "./DiagnosticsSection";
 import { SORT_NEWEST, formatDiagnosticDate, searchAndSort } from "./diagnosticsHelpers";
+import UploadDiagnosticAction from "./UploadDiagnosticAction";
 import usePatientDiagnosticList from "./usePatientDiagnosticList";
 
 const ImagingRecord = ({ record }) => (
@@ -50,6 +51,7 @@ const ImagingSection = ({ patientId, patientName }) => {
       emptyText="No imaging records available."
       searchLabel="Search by study name"
       list={list}
+      action={<UploadDiagnosticAction kind="imaging" patientId={patientId} label="Upload imaging" />}
       records={records}
       renderRecord={(record) => <ImagingRecord record={record} />}
       search={search}

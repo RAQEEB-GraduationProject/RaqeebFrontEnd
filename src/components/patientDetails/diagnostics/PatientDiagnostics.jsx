@@ -11,8 +11,9 @@ import LabResultsSection from "./LabResultsSection";
     Imaging      GET /Patients/{patientId}/diagnostics/imaging
   Each is requested the first time it is shown. The section is kept in the URL
   (?section=imaging), so it survives a refresh and the browser's back button.
-  Read-only: the backend has no upload / edit / delete, so the reference's
-  "Add entry", "Export" and "Open care plan" are not shown.
+  Admin / Doctor / Nurse can upload a lab result or imaging record (PDF) from
+  each section. The backend has no edit / delete, so the reference's
+  "Export" and "Open care plan" are not shown.
 */
 
 const SECTION_PARAM = "section";

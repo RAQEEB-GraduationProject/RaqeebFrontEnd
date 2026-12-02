@@ -24,3 +24,9 @@ export const canAddMedicalHistory = (role) =>
 // (a doctor only for assigned patients). Hides the action only; the backend
 // still decides.
 export const canAddPatientCare = canAddMedicalHistory;
+
+// POST /Patients/{id}/diagnostics/labs and /imaging are
+// [Authorize(Roles = "Admin,Doctor,Nurse")] (the patient must be accessible to
+// the user). Hides the action only; the backend still decides.
+export const canUploadDiagnostics = (role) =>
+  role === ROLES.ADMIN || role === ROLES.DOCTOR || role === ROLES.NURSE;

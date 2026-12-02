@@ -9,6 +9,7 @@ import {
   getFlagStyle,
   searchAndSort,
 } from "./diagnosticsHelpers";
+import UploadDiagnosticAction from "./UploadDiagnosticAction";
 import usePatientDiagnosticList from "./usePatientDiagnosticList";
 
 const ALL = "all";
@@ -86,6 +87,7 @@ const LabResultsSection = ({ patientId, patientName }) => {
       emptyText="No laboratory results available."
       searchLabel="Search by test name"
       list={list}
+      action={<UploadDiagnosticAction kind="labs" patientId={patientId} label="Upload lab result" />}
       records={records}
       renderRecord={(result) => <LabResult result={result} />}
       search={search}
