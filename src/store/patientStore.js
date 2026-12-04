@@ -189,16 +189,29 @@ export const usePatientStore = create((set, get) => {
     },
 
     // An account was edited (see userStore): keep the account fields of that
-    // user's patient record in step.
-    applyAccount: ({ id, fullName, email, phoneNumber }) =>
-      set((state) => ({
-        patients: state.patients.map((patient) => {
-          if (patient.userId !== id) return patient;
+    // user's patient record in step, in the list and on the open details page.
+    applyAccount: ({ id, fullName, email, phoneNumber }) => {
+      const merge = (patient) => {
+        const next = { ...patient, fullName, email, phoneNumber };
+        return { ...next, name: getDisplayName(next, "Unknown patient") };
+      };
 
-          const next = { ...patient, fullName, email, phoneNumber };
-          return { ...next, name: getDisplayName(next, "Unknown patient") };
-        }),
-      })),
+      set((state) => ({
+        patients: state.patients.map((patient) =>
+          patient.userId === id ? merge(patient) : patient,
+        ),
+      }));
+
+      const { current } = get();
+
+      if (current.patient?.userId === id) {
+        // A request still pending may predate the edit, so its answer is ignored.
+        latestPatientRequest += 1;
+        set({
+          current: { ...current, patient: merge(current.patient), isLoading: false, error: null },
+        });
+      }
+    },
 
     // Logout: drop the signed-in user's patients and ignore pending answers.
     reset: () => {

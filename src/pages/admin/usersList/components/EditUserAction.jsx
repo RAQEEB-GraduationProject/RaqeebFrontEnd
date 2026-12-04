@@ -42,9 +42,23 @@ const FIELDS = [
 
 /*
   "Edit user" of the user details page (Admin): account details only, through
-  PUT /Users/{id}. `onSaved(user)` receives the updated user.
+  PUT /Users/{id}. `user.id` is the USER id. `onSaved(user)` receives the
+  updated user. The texts and the button style can be replaced (the patient
+  details page uses it as "Edit personal information", secondary button);
+  the defaults are the user details page's.
 */
-const EditUserAction = ({ user, onSaved }) => {
+const PRIMARY_BUTTON =
+  "bg-primary text-on-primary border-transparent hover:bg-primary-hover";
+const SECONDARY_BUTTON = "bg-white text-ink border-line hover:bg-surface-soft";
+
+const EditUserAction = ({
+  user,
+  onSaved,
+  label = "Edit user",
+  eyebrow = "User account",
+  successText = "User updated",
+  secondary = false,
+}) => {
   const updateUser = useUserStore((state) => state.updateUser);
   // The user the drawer was opened for: it closes if another one is shown.
   const [openFor, setOpenFor] = useState(null);
@@ -56,18 +70,20 @@ const EditUserAction = ({ user, onSaved }) => {
       <button
         type="button"
         onClick={() => setOpenFor(user.id)}
-        className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition hover:bg-primary-hover"
+        className={`inline-flex items-center gap-2 rounded-xl border px-5 py-3 text-sm font-semibold transition ${
+          secondary ? SECONDARY_BUTTON : PRIMARY_BUTTON
+        }`}
       >
         <Pencil size={17} aria-hidden="true" />
-        Edit user
+        {label}
       </button>
 
       {openFor === user.id && (
         <EditRecordDrawer
           key={user.id}
           id={user.id}
-          eyebrow="User account"
-          title="Edit user"
+          eyebrow={eyebrow}
+          title={label}
           description={
             <>
               Account of <strong className="font-semibold">{user.name}</strong>. Username,
@@ -81,7 +97,7 @@ const EditUserAction = ({ user, onSaved }) => {
           onSaved={(record) => {
             close();
             onSaved(record);
-            notify("success", "User updated");
+            notify("success", successText);
           }}
           onClose={close}
         >

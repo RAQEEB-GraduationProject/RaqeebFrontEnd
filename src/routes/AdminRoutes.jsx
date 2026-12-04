@@ -6,6 +6,7 @@ import UsersList from "../pages/admin/usersList/UsersList";
 import AddUser from "../pages/admin/usersList/AddUser";
 import UserDetails from "../pages/admin/usersList/UserDetails";
 import EditPatientAction from "../components/patientDetails/edit/EditPatientAction";
+import EditPersonalInfoAction from "../components/patientDetails/edit/EditPersonalInfoAction";
 import PatientsList from "../pages/admin/patientsList/PatientsList";
 import PatientProfileMissing from "../pages/admin/patientsList/PatientProfileMissing";
 import CompletePatientAccount from "../pages/admin/patientsList/CompletePatientAccount";
@@ -43,7 +44,15 @@ const adminRoutes = (
     <Route
       path="patients/:patientId"
       element={
-        <DoctorPatientDetails listPath="/admin/patients" actions={<EditPatientAction />} />
+        <DoctorPatientDetails
+          listPath="/admin/patients"
+          actions={
+            <>
+              <EditPersonalInfoAction />
+              <EditPatientAction />
+            </>
+          }
+        />
       }
     >
       <Route index element={<Navigate to="overview" replace />} />
