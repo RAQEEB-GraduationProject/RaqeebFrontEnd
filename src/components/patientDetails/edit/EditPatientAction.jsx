@@ -8,7 +8,6 @@ import {
   validateProfileEdit,
 } from "../../patients/patientProfileForm";
 import patientService from "../../../services/patientService";
-import { usePatientOverviewStore } from "../../../store/patientOverviewStore";
 import { usePatientStore } from "../../../store/patientStore";
 import notify from "../../../pages/admin/patientsList/notify";
 
@@ -22,7 +21,7 @@ const ERROR_OPTIONS = {
   uses it. Account details (name, email, phone) are edited in Users.
 */
 const EditPatientAction = () => {
-  const patient = usePatientOverviewStore((state) => state.overview?.patient);
+  const patient = usePatientStore((state) => state.current.patient);
   const updatePatient = usePatientStore((state) => state.updatePatient);
   // The patient the drawer was opened for: it closes if another one is shown.
   const [openFor, setOpenFor] = useState(null);

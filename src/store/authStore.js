@@ -4,7 +4,8 @@ import authService from "../services/authService";
 import { configureApi } from "../services/api";
 import getErrorMessage from "../utils/getErrorMessage";
 import { getDashboardPath } from "../utils/roles";
-import { usePatientOverviewStore } from "./patientOverviewStore";
+import { usePatientCheckInStore } from "./patientCheckInStore";
+import { usePatientAlertsStore } from "./patientAlertsStore";
 import { usePatientMedicalHistoryStore } from "./patientMedicalHistoryStore";
 import { usePatientCareStore } from "./patientCareStore";
 import { usePatientDiagnosticsStore } from "./patientDiagnosticsStore";
@@ -17,7 +18,8 @@ import { useAssignmentStore } from "./assignmentStore";
 // Stores holding data of the signed-in session (role/hospital scoped). Each
 // reset() also makes requests started before logout ignore their answers.
 const SESSION_STORES = [
-  usePatientOverviewStore,
+  usePatientCheckInStore,
+  usePatientAlertsStore,
   usePatientMedicalHistoryStore,
   usePatientCareStore,
   usePatientDiagnosticsStore,

@@ -22,7 +22,7 @@ const numberOrNull = (value) => (Number.isFinite(value) ? value : null);
 
 /*
   The backend's one patient object (GET /Patients, GET /Patients/{id}, the
-  POST / PUT responses and overview.patient) -> the app's patient shape.
+  POST / PUT responses) -> the app's patient shape.
   `id` is the patient record id; `userId` is the linked account and is never
   used for routing. `name` is for display only. `age` and `phoneNumber` come
   from the backend. Missing values stay null (no default risk level or MRN).
@@ -50,39 +50,46 @@ const mapPatient = (data) => ({
   createdAt: data.createdAt ?? null,
 });
 
-// One care team member of the overview, or null (no active assignment).
-const mapCareMember = (member) =>
-  member
+// One daily check-in (GET /Patients/{id}/checkins). `riskLevel` is the check-in's
+// own classification (None / Low / Moderate / High / Urgent), a different
+// value from the patient profile's risk level.
+const mapCheckIn = (item) => ({
+  id: item.checkInId,
+  checkInDate: textOrNull(item.checkInDate),
+  submittedAt: textOrNull(item.submittedAt),
+  submittedByName: textOrNull(item.submittedBy?.name),
+  overallGrade: numberOrNull(item.overallGrade),
+  riskLevel: textOrNull(item.riskLevel),
+  hasUrgent: item.hasUrgent === true,
+  alert: item.alert
     ? {
-        userId: member.userId,
-        name: getDisplayName(member),
-        userName: textOrNull(member.userName),
-        fullName: textOrNull(member.fullName),
-        phoneNumber: textOrNull(member.phoneNumber),
-        role: textOrNull(member.role),
-        assignedAt: member.assignedAt ?? null,
+        severity: textOrNull(item.alert.severity),
+        isAcknowledged: item.alert.isAcknowledged === true,
       }
-    : null;
+    : null,
+  symptoms: Array.isArray(item.symptoms)
+    ? item.symptoms.map((symptom) => ({
+        code: symptom.code,
+        name: textOrNull(symptom.nameEn) ?? textOrNull(symptom.code) ?? "Symptom",
+        grade: numberOrNull(symptom.grade),
+        isUrgent: symptom.isUrgent === true,
+      }))
+    : [],
+});
 
-/*
-  GET /Patients/{patientId}/overview -> data of the whole patient details page:
-    patient            the patient object (header and Overview tab)
-    careTeam           doctor, nurse and caregiver (each may be null)
-    treatmentProgress  null until the backend has a treatment module
-*/
-const mapOverview = (data) => {
-  if (!data.patient) throw unexpectedResponse();
-
-  return {
-    patient: mapPatient(data.patient),
-    careTeam: {
-      treatingDoctor: mapCareMember(data.careTeam?.treatingDoctor),
-      nurse: mapCareMember(data.careTeam?.nurse),
-      primaryCaregiver: mapCareMember(data.careTeam?.primaryCaregiver),
-    },
-    treatmentProgress: data.treatmentProgress ?? null,
-  };
-};
+// One alert of the care team (GET /Alerts). `severity` is High or Urgent;
+// "open" means not acknowledged yet. Raised from a check-in.
+const mapAlert = (item) => ({
+  id: item.alertId,
+  patientId: item.patient?.patientId ?? null,
+  severity: textOrNull(item.severity),
+  reason: textOrNull(item.reason),
+  createdAt: textOrNull(item.createdAt),
+  checkInId: item.checkInId ?? null,
+  isAcknowledged: item.isAcknowledged === true,
+  acknowledgedAt: textOrNull(item.acknowledgedAt),
+  acknowledgedByName: textOrNull(item.acknowledgedByName),
+});
 
 // One medical history record. `date` stays the backend's "yyyy-MM-dd" text
 // (a date without time zone), or null.
@@ -285,15 +292,30 @@ const patientService = {
     return mapPatient(data);
   },
 
-  // GET {VITE_API_BASE_URL}/Patients/{patientId}/overview  (Admin, Doctor,
-  // Nurse; the backend limits non-admins to their assigned patients and
-  // answers 404 otherwise). Returns null when the payload is empty.
-  async getPatientOverview(patientId) {
+  // GET {VITE_API_BASE_URL}/Patients/{patientId}/checkins?days=N  (any role with
+  // access to the patient; 404 otherwise). Newest first; the backend only
+  // returns check-ins of the last `days` days (1-365, default 30).
+  async getCheckIns(patientId, days = 30) {
     const { data } = await api.get(
-      `/Patients/${encodeURIComponent(patientId)}/overview`,
+      `/Patients/${encodeURIComponent(patientId)}/checkins`,
+      { params: { days } },
     );
 
-    return data ? mapOverview(data) : null;
+    if (!data || !Array.isArray(data.checkIns)) throw unexpectedResponse();
+
+    return data.checkIns.map(mapCheckIn);
+  },
+
+  // GET {VITE_API_BASE_URL}/Alerts?status=all&patientId={patientId}  (Admin,
+  // Doctor, Nurse; only patients the user has access to). Open alerts first,
+  // then Urgent before High, then newest first; the backend returns at most
+  // 200. Alerts of another patient are dropped even if the server sent them.
+  async getPatientAlerts(patientId) {
+    const { data } = await api.get("/Alerts", { params: { status: "all", patientId } });
+
+    if (!data || !Array.isArray(data.alerts)) throw unexpectedResponse();
+
+    return data.alerts.map(mapAlert).filter((alert) => alert.patientId?.toLowerCase() === String(patientId).toLowerCase());
   },
 
   // POST {VITE_API_BASE_URL}/Patients  (Admin only). Creates the medical

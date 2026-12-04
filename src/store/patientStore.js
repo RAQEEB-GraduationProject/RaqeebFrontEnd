@@ -2,7 +2,6 @@ import { create } from "zustand";
 import patientService from "../services/patientService";
 import getDisplayName from "../utils/getDisplayName";
 import getErrorMessage from "../utils/getErrorMessage";
-import { usePatientOverviewStore } from "./patientOverviewStore";
 
 /*
   Patients only: the patient records from GET /Patients (clinical data).
@@ -10,11 +9,18 @@ import { usePatientOverviewStore } from "./patientOverviewStore";
   `isLoaded` tells "not fetched yet" apart from "fetched, empty".
   The list depends on who is signed in (Admin: whole hospital; Doctor/Nurse:
   assigned patients only), so it is cleared on logout (see authStore).
+  `current` is the ONE patient of the open details page (GET /Patients/{id}).
+  It records the `patientId` it belongs to, so a previous patient's data is
+  never shown for another one.
 */
 // errorCode of POST /Patients when the user already has a profile, active or not.
 const PROFILE_EXISTS = "PATIENT_PROFILE_EXISTS";
 
+const emptyCurrent = { patientId: null, patient: null, isLoading: false, error: null };
+
 const initialState = {
+  current: emptyCurrent,
+
   patients: [],
   isLoaded: false,
   isLoading: false,
@@ -35,8 +41,49 @@ export const usePatientStore = create((set, get) => {
   let generation = 0;
   const isCurrent = (requestGeneration) => requestGeneration === generation;
 
+  // Id of the latest single-patient request. Only that request may write its
+  // answer (another patient opened meanwhile, the patient was saved, logout).
+  let latestPatientRequest = 0;
+
   return {
     ...initialState,
+
+    // GET /Patients/{patientId} for the open details page.
+    fetchPatient: async (patientId) => {
+      const { current } = get();
+
+      // One request per patient at a time (covers StrictMode's double effect).
+      if (current.isLoading && current.patientId === patientId) return;
+
+      const request = ++latestPatientRequest;
+
+      set({
+        current: {
+          patientId,
+          // Keep the same patient's data on screen while it is refreshed.
+          patient: current.patientId === patientId ? current.patient : null,
+          isLoading: true,
+          error: null,
+        },
+      });
+
+      try {
+        const patient = await patientService.getPatientById(patientId);
+        if (request !== latestPatientRequest) return;
+        set({ current: { patientId, patient, isLoading: false, error: null } });
+      } catch (error) {
+        if (request !== latestPatientRequest) return;
+        set((state) => ({
+          current: { ...state.current, isLoading: false, error: getErrorMessage(error) },
+        }));
+      }
+    },
+
+    // The details page was left: drop the single patient, keep the list.
+    clearCurrent: () => {
+      latestPatientRequest += 1;
+      set({ current: emptyCurrent });
+    },
 
     fetchPatients: async () => {
       // One request at a time (covers StrictMode's double effect).
@@ -124,7 +171,15 @@ export const usePatientStore = create((set, get) => {
               patient.id === record.id ? record : patient,
             ),
           }));
-          usePatientOverviewStore.getState().applyPatient(record);
+
+          // Show the saved patient on the open details page. A request still
+          // pending may predate the save, so its answer is ignored.
+          if (get().current.patientId === record.id) {
+            latestPatientRequest += 1;
+            set({
+              current: { patientId: record.id, patient: record, isLoading: false, error: null },
+            });
+          }
         }
 
         return { record };
@@ -148,6 +203,7 @@ export const usePatientStore = create((set, get) => {
     // Logout: drop the signed-in user's patients and ignore pending answers.
     reset: () => {
       generation += 1;
+      latestPatientRequest += 1;
       set(initialState);
     },
   };

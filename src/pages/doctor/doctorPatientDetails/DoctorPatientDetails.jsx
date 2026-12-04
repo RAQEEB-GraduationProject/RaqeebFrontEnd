@@ -2,11 +2,14 @@ import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { CalendarDays, ClipboardPlus, MessageSquare } from "lucide-react";
 import PatientDetailsLayout from "../../../components/patientDetails/PatientDetailsLayout";
-import usePatientOverview from "../../../components/patientDetails/usePatientOverview";
+import usePatient from "../../../components/patientDetails/usePatient";
 import { usePatientMedicalHistoryStore } from "../../../store/patientMedicalHistoryStore";
 import { usePatientCareStore } from "../../../store/patientCareStore";
 import { usePatientTreatmentStore } from "../../../store/patientTreatmentStore";
 import { usePatientDiagnosticsStore } from "../../../store/patientDiagnosticsStore";
+import { usePatientCheckInStore } from "../../../store/patientCheckInStore";
+import { usePatientAlertsStore } from "../../../store/patientAlertsStore";
+import { usePatientStore } from "../../../store/patientStore";
 import { doctorPatientTabs } from "./doctorPatientTabs";
 
 const LIST_PATH = "/doctor/patients";
@@ -55,9 +58,9 @@ const DoctorPatientDetails = ({
 }) => {
   const { patientId } = useParams();
 
-  // The only overview request of the page: this shell stays mounted while the
+  // The only request for the patient itself: this shell stays mounted while the
   // user switches tabs, so the header and every tab share one response.
-  const { overview, isLoading, error, retry } = usePatientOverview(patientId);
+  const { patient, isLoading, error, retry } = usePatient(patientId);
 
   // The medical history (loaded by its section) is kept while the user moves
   // around this patient's details and dropped when another patient is opened
@@ -77,7 +80,20 @@ const DoctorPatientDetails = ({
   const resetDiagnostics = usePatientDiagnosticsStore((state) => state.reset);
   useEffect(() => () => resetDiagnostics(), [patientId, resetDiagnostics]);
 
-  if (!overview && !error && isLoading) {
+  // And for the check-ins shown by the Overview's Monitoring card.
+  const resetCheckIns = usePatientCheckInStore((state) => state.reset);
+  useEffect(() => () => resetCheckIns(), [patientId, resetCheckIns]);
+
+  // And for the alerts shown by the Overview's Alerts panel.
+  const resetAlerts = usePatientAlertsStore((state) => state.reset);
+  useEffect(() => () => resetAlerts(), [patientId, resetAlerts]);
+
+  // The patient itself is dropped when the details page is left (the list
+  // stays), so a later visit never starts from an old copy.
+  const clearPatient = usePatientStore((state) => state.clearCurrent);
+  useEffect(() => () => clearPatient(), [patientId, clearPatient]);
+
+  if (!patient && !error && isLoading) {
     return (
       <div
         aria-busy="true"
@@ -90,7 +106,7 @@ const DoctorPatientDetails = ({
 
   // Failed request (404 = not found / not assigned to this user, with the
   // backend's message) or an empty payload.
-  if (error || !overview) {
+  if (error || !patient) {
     return (
       <div className="rounded-2xl border border-line-soft bg-white px-6 py-14 text-center shadow-sm">
         <p className="text-sm font-semibold text-ink">
@@ -120,8 +136,7 @@ const DoctorPatientDetails = ({
 
   return (
     <PatientDetailsLayout
-      patient={overview.patient}
-      overview={overview}
+      patient={patient}
       tabs={doctorPatientTabs}
       actions={actions}
       listPath={listPath}
