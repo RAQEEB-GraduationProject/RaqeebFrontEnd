@@ -1,76 +1,28 @@
 import { useMemo, useState } from "react";
-import { ChevronDown, Download } from "lucide-react";
+import { ChevronDown, RefreshCw, Search } from "lucide-react";
 
-import { ALERT_COLORS, ALERT_STATUSES } from "../../data/mockAlerts";
 import AlertDetails from "./AlertDetails";
-import { ColorBadge, DevNotice, StatusBadge } from "./badges";
+import { SeverityBadge, StatusBadge } from "./badges";
 import {
-  alertsToCsv,
-  formatGenerated,
+  ALERT_SEVERITIES,
+  ALERT_STATES,
+  filterAlerts,
+  formatCairoDateTime,
+  formatReportedBy,
   formatResponse,
-  toDateKey,
+  getResponseMinutes,
 } from "./alertHelpers";
+import { ALERT_LIST_LIMIT } from "../../services/alertService";
 
-const COLUMN_DEFS = {
-  alert: {
-    label: "Alert",
-    width: "minmax(110px,1fr)",
-    render: (row) => (
-      <div>
-        <p className="text-sm font-semibold text-ink">{row.id}</p>
-
-        <p className="mt-1 text-xs text-muted">
-          {formatGenerated(row.createdAt)}
-        </p>
-      </div>
-    ),
-  },
-  patient: {
-    label: "Patient",
-    width: "minmax(150px,1.4fr)",
-    render: (row) => (
-      <span className="truncate text-sm text-ink-soft">{row.patientName}</span>
-    ),
-  },
-  event: {
-    label: "Event",
-    width: "minmax(180px,1.8fr)",
-    render: (row) => (
-      <span className="break-words text-sm text-ink-soft">{row.event}</span>
-    ),
-  },
-  color: {
-    label: "Color",
-    width: "minmax(90px,0.8fr)",
-    render: (row) => <ColorBadge color={row.color} />,
-  },
-  status: {
-    label: "Status",
-    width: "minmax(130px,1fr)",
-    render: (row) => <StatusBadge status={row.status} />,
-  },
-  doctor: {
-    label: "Doctor",
-    width: "minmax(150px,1.3fr)",
-    render: (row) => (
-      <span className="truncate text-sm text-ink-soft">{row.doctorName}</span>
-    ),
-  },
-  response: {
-    label: "Response",
-    width: "minmax(80px,0.8fr)",
-    render: (row) => (
-      <span className="text-sm text-ink-soft">
-        {formatResponse(row.responseMinutes)}
-      </span>
-    ),
-  },
-};
-
-const DEFAULT_COLUMNS = Object.keys(COLUMN_DEFS);
-const DEFAULT_FILTERS = ["date", "color", "status", "doctor"];
-
-const toOptions = (values) => values.map((v) => ({ value: v, label: v }));
+const COLUMNS = [
+  { label: "Generated", width: "minmax(140px,1fr)" },
+  { label: "Patient", width: "minmax(150px,1.3fr)" },
+  { label: "Reason", width: "minmax(220px,2.2fr)" },
+  { label: "Severity", width: "minmax(90px,0.8fr)" },
+  { label: "Status", width: "minmax(120px,1fr)" },
+  { label: "Reported by", width: "minmax(140px,1.2fr)" },
+  { label: "Response", width: "minmax(80px,0.7fr)" },
+];
 
 const FilterSelect = ({ label, value, onChange, allLabel, options }) => (
   <div className="relative w-full sm:w-[170px]">
@@ -115,102 +67,67 @@ const Message = ({ title, text, actionLabel, onAction }) => (
 );
 
 /*
-  Shared alerts UI (list + details). It owns only view state: filters and the
-  selected alert. The role page owns the data and what each role may do:
+  Shared alerts UI (list + details). Data comes from the backend
+  (GET /Alerts, see alertsStore); the filters and the search below run in the
+  browser over the fetched list (the API has none, and returns at most 200).
 
-    alerts         enriched alerts (see enrichAlert) already scoped to the role
-    columns        which table columns to show, in order
-    filters        which filter controls to show ("date" | "color" | "status" | "doctor")
-    canExport      show the CSV export button
-    onResolve      pass to allow resolving; omit and the button is not rendered
-    onAddNote      pass to allow internal notes; omit and the note box is hidden
-    subtitle       page description
-    isLoading/error  optional data-source states
+    alerts            fetched alerts (already scoped to the role by the backend)
+    patientPath       (patientId) => the role's patient details URL
+    onAcknowledge     pass for Doctor / Nurse; omit (Admin) and the button is not rendered
+    acknowledgingId   id of the alert being acknowledged right now
+    onRefresh, isLoading, isLoaded, error   data-source state
 */
 const AlertsView = ({
   alerts,
-  columns = DEFAULT_COLUMNS,
-  filters = DEFAULT_FILTERS,
-  canExport = false,
-  subtitle = "Monitor, investigate, and audit every hospital alert.",
+  patientPath,
+  subtitle = "Alerts raised from patients' daily check-ins.",
   isLoading = false,
+  isLoaded = false,
   error = null,
-  devNotice,
-  onResolve,
-  onReview,
-  onAddNote,
+  acknowledgingId = null,
+  onRefresh,
+  onAcknowledge,
 }) => {
   const [selectedId, setSelectedId] = useState(null);
 
   const [date, setDate] = useState("");
-  const [color, setColor] = useState("all");
-  const [status, setStatus] = useState("all");
-  const [doctor, setDoctor] = useState("all");
-
-  const doctorOptions = useMemo(() => {
-    const byId = new Map(
-      alerts.filter((a) => a.doctorId).map((a) => [a.doctorId, a.doctorName]),
-    );
-
-    return [...byId].map(([value, label]) => ({ value, label }));
-  }, [alerts]);
+  const [severity, setSeverity] = useState("all");
+  const [state, setState] = useState("all");
+  const [search, setSearch] = useState("");
 
   const filteredRows = useMemo(
-    () =>
-      alerts.filter(
-        (row) =>
-          (!date || toDateKey(row.createdAt) === date) &&
-          (color === "all" || row.color === color) &&
-          (status === "all" || row.status === status) &&
-          (doctor === "all" || row.doctorId === doctor),
-      ),
-    [alerts, date, color, status, doctor],
+    () => filterAlerts(alerts, { date, severity, state, search }),
+    [alerts, date, severity, state, search],
   );
 
-  const hasFilters =
-    date !== "" || color !== "all" || status !== "all" || doctor !== "all";
+  const hasFilters = date !== "" || severity !== "all" || state !== "all" || search.trim() !== "";
 
   const clearFilters = () => {
     setDate("");
-    setColor("all");
-    setStatus("all");
-    setDoctor("all");
+    setSeverity("all");
+    setState("all");
+    setSearch("");
   };
 
   const selected = alerts.find((row) => row.id === selectedId);
-
-  const handleExport = () => {
-    const blob = new Blob([alertsToCsv(filteredRows)], {
-      type: "text/csv;charset=utf-8",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = "alerts.csv";
-    link.click();
-    URL.revokeObjectURL(url);
-  };
 
   if (selected) {
     return (
       <AlertDetails
         key={selected.id}
         alert={selected}
+        patientPath={patientPath}
+        isAcknowledging={acknowledgingId === selected.id}
         onBack={() => setSelectedId(null)}
-        devNotice={devNotice}
-        onResolve={onResolve}
-        onReview={onReview}
-        onAddNote={onAddNote}
+        onAcknowledge={onAcknowledge}
       />
     );
   }
 
-  const shownColumns = columns.map((key) => COLUMN_DEFS[key]);
-  const gridStyle = {
-    gridTemplateColumns: shownColumns.map((c) => c.width).join(" "),
-  };
+  const gridStyle = { gridTemplateColumns: COLUMNS.map((c) => c.width).join(" ") };
   const gridClass = "grid items-center gap-4 px-6";
+  const isFirstLoad = !isLoaded && isLoading;
+  const mayBeIncomplete = alerts.length >= ALERT_LIST_LIMIT;
 
   return (
     <div className="space-y-8">
@@ -222,101 +139,101 @@ const AlertsView = ({
           <p className="mt-2 text-sm text-muted-strong">{subtitle}</p>
         </div>
 
-        {canExport && (
-          <button
-            type="button"
-            onClick={handleExport}
-            disabled={filteredRows.length === 0}
-            className="flex items-center gap-3 rounded-xl border border-line bg-white px-6 py-4 text-sm font-bold text-ink shadow-sm transition hover:bg-surface-soft disabled:cursor-not-allowed disabled:border-disabled disabled:text-disabled-text disabled:hover:bg-white"
-          >
-            <Download size={18} />
-            Export
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={onRefresh}
+          disabled={isLoading}
+          className="flex items-center gap-2 rounded-xl border border-line bg-white px-5 py-3 text-sm font-semibold text-ink transition hover:bg-surface-soft disabled:cursor-not-allowed disabled:text-disabled-text"
+        >
+          <RefreshCw size={16} className={isLoading ? "animate-spin" : ""} />
+          Refresh
+        </button>
       </header>
 
-      {devNotice && <DevNotice text={devNotice} />}
+      {/* Filters: run in the browser over the fetched alerts */}
+      <section className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4 sm:flex-row sm:flex-wrap">
+        <div className="relative w-full sm:min-w-[240px] sm:flex-1">
+          <Search
+            size={18}
+            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted"
+          />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search patient, MRN, reason or name…"
+            aria-label="Search alerts"
+            className="w-full rounded-xl border border-field bg-white py-3 pl-11 pr-4 text-sm outline-none transition placeholder:text-muted focus:border-focus focus:ring-2 focus:ring-focus/25"
+          />
+        </div>
 
-      {/* Filters */}
-      {filters.length > 0 && (
-        <section className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4 sm:flex-row sm:flex-wrap">
-          {filters.includes("date") && (
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              aria-label="Filter by date"
-              className="w-full rounded-xl border border-field bg-white px-4 py-3 text-sm text-ink-soft outline-none transition focus:border-focus focus:ring-2 focus:ring-focus/25 sm:w-[170px]"
-            />
-          )}
+        <input
+          type="date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          aria-label="Filter by date (Cairo)"
+          className="w-full rounded-xl border border-field bg-white px-4 py-3 text-sm text-ink-soft outline-none transition focus:border-focus focus:ring-2 focus:ring-focus/25 sm:w-[170px]"
+        />
 
-          {filters.includes("color") && (
-            <FilterSelect
-              label="Filter by color"
-              value={color}
-              onChange={setColor}
-              allLabel="All colors"
-              options={toOptions(ALERT_COLORS)}
-            />
-          )}
+        <FilterSelect
+          label="Filter by severity"
+          value={severity}
+          onChange={setSeverity}
+          allLabel="All severities"
+          options={ALERT_SEVERITIES.map((value) => ({ value, label: value }))}
+        />
 
-          {filters.includes("status") && (
-            <FilterSelect
-              label="Filter by status"
-              value={status}
-              onChange={setStatus}
-              allLabel="All statuses"
-              options={toOptions(ALERT_STATUSES)}
-            />
-          )}
-
-          {filters.includes("doctor") && (
-            <FilterSelect
-              label="Filter by doctor"
-              value={doctor}
-              onChange={setDoctor}
-              allLabel="All doctors"
-              options={doctorOptions}
-            />
-          )}
-        </section>
-      )}
+        <FilterSelect
+          label="Filter by status"
+          value={state}
+          onChange={setState}
+          allLabel="All statuses"
+          options={ALERT_STATES}
+        />
+      </section>
 
       {error && alerts.length > 0 && (
-        <p
-          role="alert"
-          className="rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger-text"
-        >
+        <p role="alert" className="rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger-text">
           {error}
+        </p>
+      )}
+
+      {mayBeIncomplete && (
+        <p role="note" className="rounded-xl bg-warning-bg px-4 py-3 text-xs text-warning-text">
+          The server returns at most {ALERT_LIST_LIMIT} alerts (open ones first, then newest). This list may not
+          include older alerts. Search and filters apply only to the alerts shown here.
         </p>
       )}
 
       {/* Alerts table */}
       <section className="overflow-hidden rounded-2xl border border-line bg-white">
         <div className="overflow-x-auto">
-          <div className="min-w-[760px]">
+          <div className="min-w-[960px]">
             <div
               style={gridStyle}
               className={`${gridClass} py-4 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-strong`}
             >
-              {shownColumns.map((c) => (
+              {COLUMNS.map((c) => (
                 <span key={c.label}>{c.label}</span>
               ))}
             </div>
 
-            {isLoading && alerts.length === 0 ? (
+            {isFirstLoad ? (
               <Message title="Loading alerts…" />
             ) : error && alerts.length === 0 ? (
-              <Message title="Couldn't load alerts" text={error} />
+              <Message
+                title="Couldn't load alerts"
+                text={error}
+                actionLabel="Try again"
+                onAction={onRefresh}
+              />
             ) : filteredRows.length === 0 ? (
               <Message
-                title={
-                  hasFilters ? "No alerts match your filters" : "No alerts yet"
-                }
+                title={hasFilters ? "No alerts match your filters" : "No alerts yet"}
                 text={
                   hasFilters
                     ? "Try different filters or clear them."
-                    : "Alerts raised by the monitoring engine will appear here."
+                    : "Alerts raised from patients' daily check-ins will appear here."
                 }
                 actionLabel={hasFilters ? "Clear filters" : undefined}
                 onAction={clearFilters}
@@ -327,15 +244,28 @@ const AlertsView = ({
                   key={row.id}
                   type="button"
                   onClick={() => setSelectedId(row.id)}
-                  aria-label={`View details for ${row.id}`}
+                  aria-label={`View details: ${row.patientName ?? "patient"} alert`}
                   style={gridStyle}
                   className={`${gridClass} w-full border-t border-line-soft py-5 text-left transition hover:bg-surface-soft/70 focus-visible:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus`}
                 >
-                  {shownColumns.map((c) => (
-                    <div key={c.label} className="min-w-0">
-                      {c.render(row)}
-                    </div>
-                  ))}
+                  <span className="text-sm text-ink-soft">{formatCairoDateTime(row.createdAt)}</span>
+
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-ink">{row.patientName ?? "Unknown patient"}</p>
+                    {row.medicalRecordNumber && (
+                      <p className="truncate text-xs text-muted">{row.medicalRecordNumber}</p>
+                    )}
+                  </div>
+
+                  <span className="line-clamp-2 break-words text-sm text-ink-soft">{row.reason ?? "—"}</span>
+
+                  <SeverityBadge severity={row.severity} />
+
+                  <StatusBadge acknowledged={row.isAcknowledged} />
+
+                  <span className="break-words text-sm text-ink-soft">{formatReportedBy(row) ?? "—"}</span>
+
+                  <span className="text-sm text-ink-soft">{formatResponse(getResponseMinutes(row))}</span>
                 </button>
               ))
             )}

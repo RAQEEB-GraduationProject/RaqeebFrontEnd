@@ -1,27 +1,26 @@
 import AlertsView from "../../../components/alerts/AlertsView";
-import { useLocalAlerts } from "../../../components/alerts/useLocalAlerts";
+import { useAlerts } from "../../../components/alerts/useAlerts";
+import { useAcknowledge } from "../../../components/alerts/useAcknowledge";
 
-// Nurse: may inspect, add internal notes and mark as reviewed. Resolve is
-// intentionally not passed, so the button is never rendered. The backend must
-// still enforce this.
-// Scoping: the backend has no alerts endpoint, so alerts cannot be limited to
-// the nurse's assigned patients. The notice below says so; do not ship this
-// as-is.
-const COLUMNS = ["alert", "patient", "event", "color", "status", "response"];
-const FILTERS = ["date", "color", "status"];
+// Nurse: alerts of the patients assigned to them (the backend limits the
+// list, GET /Alerts) and may acknowledge open ones.
+const patientPath = (patientId) => `/nurse/patients/${encodeURIComponent(patientId)}`;
 
 const NurseAlerts = () => {
-  const { alerts, reviewAlert, addNote } = useLocalAlerts();
+  const { alerts, isLoading, isLoaded, error, acknowledgingId, refresh } = useAlerts();
+  const acknowledge = useAcknowledge();
 
   return (
     <AlertsView
       alerts={alerts}
-      columns={COLUMNS}
-      filters={FILTERS}
+      patientPath={patientPath}
       subtitle="Alerts for the patients in your care."
-      devNotice="Development data: mock alerts are not limited to your assigned patients and changes are not saved."
-      onReview={reviewAlert}
-      onAddNote={addNote}
+      isLoading={isLoading}
+      isLoaded={isLoaded}
+      error={error}
+      acknowledgingId={acknowledgingId}
+      onRefresh={refresh}
+      onAcknowledge={acknowledge}
     />
   );
 };

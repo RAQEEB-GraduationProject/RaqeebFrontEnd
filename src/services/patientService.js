@@ -1,4 +1,5 @@
 import api from "./api";
+import alertService from "./alertService";
 import getDisplayName from "../utils/getDisplayName";
 import { textOrNull } from "../utils/text";
 
@@ -75,20 +76,6 @@ const mapCheckIn = (item) => ({
         isUrgent: symptom.isUrgent === true,
       }))
     : [],
-});
-
-// One alert of the care team (GET /Alerts). `severity` is High or Urgent;
-// "open" means not acknowledged yet. Raised from a check-in.
-const mapAlert = (item) => ({
-  id: item.alertId,
-  patientId: item.patient?.patientId ?? null,
-  severity: textOrNull(item.severity),
-  reason: textOrNull(item.reason),
-  createdAt: textOrNull(item.createdAt),
-  checkInId: item.checkInId ?? null,
-  isAcknowledged: item.isAcknowledged === true,
-  acknowledgedAt: textOrNull(item.acknowledgedAt),
-  acknowledgedByName: textOrNull(item.acknowledgedByName),
 });
 
 // One medical history record. `date` stays the backend's "yyyy-MM-dd" text
@@ -306,17 +293,16 @@ const patientService = {
     return data.checkIns.map(mapCheckIn);
   },
 
-  // GET {VITE_API_BASE_URL}/Alerts?status=all&patientId={patientId}  (Admin,
+  // Via alertService: GET /Alerts?status=all&patientId={patientId}  (Admin,
   // Doctor, Nurse; only patients the user has access to). Open alerts first,
   // then Urgent before High, then newest first; the backend returns at most
   // 200. Alerts of another patient are dropped even if the server sent them.
   async getPatientAlerts(patientId) {
-    const { data } = await api.get("/Alerts", { params: { status: "all", patientId } });
+    const { alerts } = await alertService.getAlerts({ status: "all", patientId });
 
-    if (!data || !Array.isArray(data.alerts)) throw unexpectedResponse();
-
-    return data.alerts.map(mapAlert).filter((alert) => alert.patientId?.toLowerCase() === String(patientId).toLowerCase());
+    return alerts.filter((alert) => alert.patientId?.toLowerCase() === String(patientId).toLowerCase());
   },
+
 
   // POST {VITE_API_BASE_URL}/Patients  (Admin only). Creates the medical
   // profile of an existing user that has the Patient role. Only the fields

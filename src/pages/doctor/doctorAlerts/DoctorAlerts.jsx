@@ -1,27 +1,26 @@
 import AlertsView from "../../../components/alerts/AlertsView";
-import { useLocalAlerts } from "../../../components/alerts/useLocalAlerts";
+import { useAlerts } from "../../../components/alerts/useAlerts";
+import { useAcknowledge } from "../../../components/alerts/useAcknowledge";
 
-// Doctor alerts (separate from Notifications): may inspect, add notes, mark as
-// reviewed and resolve.
-// Scoping is NOT implemented: the backend has no alerts API yet, so every mock
-// alert is shown. Alerts must be limited to the doctor's assigned patients
-// server-side once the API exists (see docs/backend-api-requirements.md).
-const COLUMNS = ["alert", "patient", "event", "color", "status", "response"];
-const FILTERS = ["date", "color", "status"];
+// Doctor: alerts of the patients assigned to them (the backend limits the
+// list, GET /Alerts) and may acknowledge open ones.
+const patientPath = (patientId) => `/doctor/patients/${encodeURIComponent(patientId)}`;
 
 const DoctorAlerts = () => {
-  const { alerts, resolveAlert, reviewAlert, addNote } = useLocalAlerts();
+  const { alerts, isLoading, isLoaded, error, acknowledgingId, refresh } = useAlerts();
+  const acknowledge = useAcknowledge();
 
   return (
     <AlertsView
       alerts={alerts}
-      columns={COLUMNS}
-      filters={FILTERS}
-      subtitle="Review and resolve patient alerts."
-      devNotice="Development data: these are mock alerts, not filtered to your assigned patients, and changes are not saved (they are lost on reload)."
-      onResolve={resolveAlert}
-      onReview={reviewAlert}
-      onAddNote={addNote}
+      patientPath={patientPath}
+      subtitle="Alerts for your assigned patients."
+      isLoading={isLoading}
+      isLoaded={isLoaded}
+      error={error}
+      acknowledgingId={acknowledgingId}
+      onRefresh={refresh}
+      onAcknowledge={acknowledge}
     />
   );
 };

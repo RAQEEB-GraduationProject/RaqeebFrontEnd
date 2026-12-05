@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuthStore } from "../store/authStore";
+import { useOpenAlertCount } from "../components/alerts/useAlerts";
 import Logo from "../components/brand/Logo";
 
 // ---- Top navbar items (to لازم يطابق path في NurseRoutes.jsx) ----
@@ -23,9 +24,6 @@ const navItems = [
   { label: "Check-ins", to: "/nurse/check-ins", icon: Check },
   { label: "Medications", to: "/nurse/medications", icon: Pill },
 ];
-
-// TODO: استبدلها بالحالة الحقيقية من الـ API / store لما يجهز
-const HAS_OPEN_ALERTS = true;
 
 const getInitials = (name = "") =>
   name
@@ -46,6 +44,8 @@ const NurseLayout = () => {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
+  // Open alerts from the backend (GET /Alerts openCount) drive the indicator dot.
+  const hasOpenAlerts = useOpenAlertCount() > 0;
 
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -100,7 +100,7 @@ const NurseLayout = () => {
               <NavLink key={to} to={to} className={linkClass}>
                 <Icon size={20} strokeWidth={1.6} />
                 {label}
-                {showDot && HAS_OPEN_ALERTS && (
+                {showDot && hasOpenAlerts && (
                   <span className="absolute right-2 top-1.5 h-2 w-2 rounded-full bg-highlight" />
                 )}
               </NavLink>
@@ -117,7 +117,7 @@ const NurseLayout = () => {
               aria-label="Open alerts"
             >
               <Bell size={22} strokeWidth={1.6} />
-              {HAS_OPEN_ALERTS && (
+              {hasOpenAlerts && (
                 <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-highlight ring-2 ring-white" />
               )}
             </button>
@@ -180,7 +180,7 @@ const NurseLayout = () => {
               >
                 <Icon size={20} strokeWidth={1.6} />
                 {label}
-                {showDot && HAS_OPEN_ALERTS && (
+                {showDot && hasOpenAlerts && (
                   <span className="ml-auto h-2 w-2 rounded-full bg-highlight" />
                 )}
               </NavLink>

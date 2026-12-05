@@ -1,19 +1,22 @@
 import AlertsView from "../../../components/alerts/AlertsView";
-import { useLocalAlerts } from "../../../components/alerts/useLocalAlerts";
+import { useAlerts } from "../../../components/alerts/useAlerts";
 
-// Admin: every alert, all columns and filters; may export, resolve and add notes.
-// Review is not offered (not specified for Admin). Data and actions are
-// development-only until an alerts API exists (see useLocalAlerts).
+// Admin: every alert of the hospital (GET /Alerts), read-only. The backend
+// does not let an Admin acknowledge, so no action is offered.
+const patientPath = (patientId) => `/admin/patients/${encodeURIComponent(patientId)}`;
+
 const AlertsList = () => {
-  const { alerts, resolveAlert, addNote } = useLocalAlerts();
+  const { alerts, isLoading, isLoaded, error, refresh } = useAlerts();
 
   return (
     <AlertsView
       alerts={alerts}
-      canExport
-      devNotice="Development data: alerts are mock records and changes are not saved."
-      onResolve={resolveAlert}
-      onAddNote={addNote}
+      patientPath={patientPath}
+      subtitle="Monitor every alert raised across the hospital."
+      isLoading={isLoading}
+      isLoaded={isLoaded}
+      error={error}
+      onRefresh={refresh}
     />
   );
 };

@@ -1,67 +1,89 @@
-import { mockPatients } from "../../data/mockPatients";
-import { mockStaff } from "../../data/mockStaff";
+// Display helpers of the alerts screens. Backend timestamps are UTC ISO text;
+// they are only converted for display / filtering, never changed.
 
-const patientsById = Object.fromEntries(mockPatients.map((p) => [p.id, p]));
-const staffById = Object.fromEntries(mockStaff.map((s) => [s.id, s]));
+export const HOSPITAL_TIME_ZONE = "Africa/Cairo";
 
-// Adds the patient and assigned-doctor names used by the list and details.
-export const enrichAlert = (alert) => {
-  const patient = patientsById[alert.patientId];
-  const doctor = staffById[patient?.assigned?.doctor?.[0]];
-
-  return {
-    ...alert,
-    patientName: patient?.userName ?? "Unknown patient",
-    doctorId: doctor?.id ?? "",
-    doctorName: doctor ? `Dr. ${doctor.name}` : "Unassigned",
-  };
+const toDate = (iso) => {
+  const date = iso ? new Date(iso) : null;
+  return date && !Number.isNaN(date.getTime()) ? date : null;
 };
 
-const pad = (n) => String(n).padStart(2, "0");
+// "5 Dec 2026, 12:30" in Cairo time.
+export const formatCairoDateTime = (iso) => {
+  const date = toDate(iso);
+  if (!date) return "—";
 
-export const formatClock = (date) => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return date.toLocaleString("en-GB", {
+    timeZone: HOSPITAL_TIME_ZONE,
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
 
-export const formatGenerated = (iso) => {
-  const date = new Date(iso);
-  const today = new Date();
-  const isToday = date.toDateString() === today.toDateString();
+// yyyy-mm-dd of the Cairo calendar day, matching <input type="date"> values.
+export const toDateKey = (iso) => {
+  const date = toDate(iso);
+  return date ? date.toLocaleDateString("en-CA", { timeZone: HOSPITAL_TIME_ZONE }) : "";
+};
 
-  const day = isToday
-    ? "Today"
-    : date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+// acknowledgedAt - createdAt in whole minutes; null unless both exist.
+export const getResponseMinutes = (alert) => {
+  const created = toDate(alert.createdAt);
+  const acknowledged = toDate(alert.acknowledgedAt);
+  if (!created || !acknowledged) return null;
 
-  return `${day} · ${formatClock(date)}`;
+  return Math.max(0, Math.round((acknowledged - created) / 60000));
 };
 
 export const formatResponse = (minutes) => {
   if (minutes == null) return "—";
+  if (minutes < 1) return "< 1 min";
   if (minutes < 60) return `${minutes} min`;
 
   const rest = minutes % 60;
-  return rest ? `${Math.floor(minutes / 60)}h ${rest}m` : `${Math.floor(minutes / 60)}h`;
+  const hours = Math.floor(minutes / 60);
+  return rest ? `${hours}h ${rest}m` : `${hours}h`;
 };
 
-// yyyy-mm-dd in local time, matching <input type="date"> values.
-export const toDateKey = (iso) => {
-  const date = new Date(iso);
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+// "Mona Ali · Caregiver (Daughter)"
+export const formatReportedBy = (alert) => {
+  if (!alert.reportedByName && !alert.reportedByRole) return null;
+
+  const role = [alert.reportedByRole, alert.reportedByRelationship && `(${alert.reportedByRelationship})`]
+    .filter(Boolean)
+    .join(" ");
+
+  return [alert.reportedByName, role].filter(Boolean).join(" · ");
 };
 
-const csvCell = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+export const ALERT_SEVERITIES = ["Urgent", "High"];
+export const ALERT_STATES = [
+  { value: "open", label: "Open" },
+  { value: "acknowledged", label: "Acknowledged" },
+];
 
-export const alertsToCsv = (alerts) =>
-  [
-    ["Alert", "Generated", "Patient", "Event", "Color", "Status", "Doctor", "Response"],
-    ...alerts.map((a) => [
-      a.id,
-      formatGenerated(a.createdAt),
-      a.patientName,
-      a.event,
-      a.color,
-      a.status,
-      a.doctorName,
-      formatResponse(a.responseMinutes),
-    ]),
-  ]
-    .map((row) => row.map(csvCell).join(","))
-    .join("\r\n");
+export const stateOf = (alert) => (alert.isAcknowledged ? "acknowledged" : "open");
+
+// Client-side filters over the fetched list (the API has none of these).
+export const filterAlerts = (alerts, { date = "", severity = "all", state = "all", search = "" }) => {
+  const term = search.trim().toLowerCase();
+
+  return alerts.filter((alert) => {
+    if (date && toDateKey(alert.createdAt) !== date) return false;
+    if (severity !== "all" && alert.severity !== severity) return false;
+    if (state !== "all" && stateOf(alert) !== state) return false;
+    if (!term) return true;
+
+    return [
+      alert.patientName,
+      alert.medicalRecordNumber,
+      alert.reason,
+      alert.severity,
+      alert.reportedByName,
+      alert.acknowledgedByName,
+    ].some((value) => String(value ?? "").toLowerCase().includes(term));
+  });
+};

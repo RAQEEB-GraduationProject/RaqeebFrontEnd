@@ -5,7 +5,7 @@ import getErrorMessage from "../utils/getErrorMessage";
 /*
   Alerts of ONE patient at a time:
     GET /Alerts?status=all&patientId={patientId}  (open + acknowledged)
-  Read only here (acknowledging stays with the alerts screens). `patientId`
+  Read only here (acknowledging goes through alertsStore, which calls refresh()). `patientId`
   says which patient `items` / `error` belong to, so a previous patient's
   alerts are never shown for another one. Dropped when the details page is
   left (see DoctorPatientDetails) and on logout (authStore).
@@ -24,11 +24,11 @@ export const usePatientAlertsStore = create((set, get) => {
   return {
     ...initialState,
 
-    fetchAlerts: async (patientId) => {
+    fetchAlerts: async (patientId, { force = false } = {}) => {
       const current = get();
 
       // One request per patient at a time (covers StrictMode's double effect).
-      if (current.isLoading && current.patientId === patientId) return;
+      if (current.isLoading && current.patientId === patientId && !force) return;
 
       const request = ++latestRequest;
 
@@ -47,6 +47,12 @@ export const usePatientAlertsStore = create((set, get) => {
         if (request !== latestRequest) return;
         set({ isLoading: false, error: getErrorMessage(error) });
       }
+    },
+
+    // Fetches the shown patient's alerts again (after an acknowledge), if any.
+    refresh: () => {
+      const { patientId } = get();
+      if (patientId) get().fetchAlerts(patientId, { force: true });
     },
 
     reset: () => {

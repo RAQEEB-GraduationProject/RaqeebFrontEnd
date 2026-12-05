@@ -6,6 +6,7 @@ import getErrorMessage from "../utils/getErrorMessage";
 import { getDashboardPath } from "../utils/roles";
 import { usePatientCheckInStore } from "./patientCheckInStore";
 import { usePatientAlertsStore } from "./patientAlertsStore";
+import { useAlertsStore } from "./alertsStore";
 import { usePatientMedicalHistoryStore } from "./patientMedicalHistoryStore";
 import { usePatientCareStore } from "./patientCareStore";
 import { usePatientDiagnosticsStore } from "./patientDiagnosticsStore";
@@ -22,6 +23,7 @@ import { useSymptomStore } from "./symptomStore";
 const SESSION_STORES = [
   usePatientCheckInStore,
   usePatientAlertsStore,
+  useAlertsStore,
   usePatientMedicalHistoryStore,
   usePatientCareStore,
   usePatientDiagnosticsStore,
