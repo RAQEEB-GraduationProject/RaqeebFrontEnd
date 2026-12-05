@@ -7,6 +7,7 @@ import AddUser from "../pages/admin/usersList/AddUser";
 import UserDetails from "../pages/admin/usersList/UserDetails";
 import EditPatientAction from "../components/patientDetails/edit/EditPatientAction";
 import EditPersonalInfoAction from "../components/patientDetails/edit/EditPersonalInfoAction";
+import ViewHistoryAction from "../components/patientDetails/history/ViewHistoryAction";
 import PatientsList from "../pages/admin/patientsList/PatientsList";
 import PatientProfileMissing from "../pages/admin/patientsList/PatientProfileMissing";
 import CompletePatientAccount from "../pages/admin/patientsList/CompletePatientAccount";
@@ -21,6 +22,7 @@ import AlertsTab from "../pages/doctor/doctorPatientDetails/tabs/AlertsTab";
 import CtcaeRules from "../pages/admin/ctcaeRules/CtcaeRules";
 import AlertsList from "../pages/admin/alertsList/AlertsList";
 import Reports from "../pages/admin/reports/Reports";
+import AuditLog from "../pages/admin/auditLog/AuditLog";
 import System from "../pages/admin/system/System";
 import AdminProfile from "../pages/admin/profile/AdminProfile";
 
@@ -48,6 +50,7 @@ const adminRoutes = (
           listPath="/admin/patients"
           actions={
             <>
+              <ViewHistoryAction />
               <EditPersonalInfoAction />
               <EditPatientAction />
             </>
@@ -67,6 +70,7 @@ const adminRoutes = (
     <Route path="ctcae" element={<CtcaeRules />} />
     <Route path="alerts" element={<AlertsList />} />
     <Route path="reports" element={<Reports />} />
+    <Route path="audit-log" element={<AuditLog />} />
     <Route path="system" element={<System />} />
     <Route path="profile" element={<AdminProfile />} />
   </Route>

@@ -9,6 +9,7 @@ import {
   Settings,
   ShieldCheck,
   ClipboardCheck,
+  ScrollText,
   BarChart3,
   UserPlus,
   UserRound,
@@ -19,15 +20,29 @@ import { useAuthStore } from "../store/authStore";
 import Logo from "../components/brand/Logo";
 import AdminSearch from "../components/search/AdminSearch";
 
-const navItems = [
-  { label: "Dashboard", to: "/admin/dashboard", icon: LayoutGrid },
-  { label: "Users", to: "/admin/users", icon: UserPlus },
-  { label: "Patients", to: "/admin/patients", icon: Users },
-  { label: "CTCAE Rules", to: "/admin/ctcae", icon: ClipboardCheck },
-  { label: "Alerts", to: "/admin/alerts", icon: Bell },
-  { label: "Reports", to: "/admin/reports", icon: BarChart3 },
-  { label: "System", to: "/admin/system", icon: Settings },
+const navSections = [
+  {
+    title: "HOSPITAL OPERATIONS",
+    items: [
+      { label: "Dashboard", to: "/admin/dashboard", icon: LayoutGrid },
+      { label: "Users", to: "/admin/users", icon: UserPlus },
+      { label: "Patients", to: "/admin/patients", icon: Users },
+      { label: "CTCAE Rules", to: "/admin/ctcae", icon: ClipboardCheck },
+      { label: "Alerts", to: "/admin/alerts", icon: Bell },
+      { label: "Reports", to: "/admin/reports", icon: BarChart3 },
+    ],
+  },
+  {
+    title: "SYSTEM",
+    items: [
+      { label: "Audit Log", to: "/admin/audit-log", icon: ScrollText },
+      // The existing /admin/system page (a placeholder, no backend yet).
+      { label: "Settings", to: "/admin/system", icon: Settings },
+    ],
+  },
 ];
+
+const navItems = navSections.flatMap((section) => section.items);
 
 // Pages offered by the navbar search: the sidebar items plus the account page.
 const searchPages = [
@@ -122,30 +137,34 @@ const AdminLayout = () => {
 
         {/* Nav */}
         <nav className="flex-1 overflow-y-auto px-6 pt-6">
-          <p className="mb-4 px-3 text-[10px] font-bold tracking-[0.18em] text-ink-soft">
-            HOSPITAL OPERATIONS
-          </p>
+          {navSections.map((section, index) => (
+            <div key={section.title} className={index > 0 ? "mt-8" : ""}>
+              <p className="mb-4 px-3 text-[10px] font-bold tracking-[0.18em] text-ink-soft">
+                {section.title}
+              </p>
 
-          <ul className="space-y-1.5">
-            {navItems.map(({ label, to, icon: Icon }) => (
-              <li key={to}>
-                <NavLink
-                  to={to}
-                  onClick={() => setSidebarOpen(false)}
-                  className={({ isActive }) =>
-                    `flex items-center gap-4 rounded-xl border px-4 py-3.5 text-sm font-medium transition ${
-                      isActive
-                        ? "border-nav-indicator/40 bg-nav-active text-on-nav-active"
-                        : "border-transparent text-ink-soft hover:bg-nav-hover/70 hover:text-ink"
-                    }`
-                  }
-                >
-                  <Icon size={20} strokeWidth={1.6} />
-                  <span className="flex-1">{label}</span>
-                </NavLink>
-              </li>
-            ))}
-          </ul>
+              <ul className="space-y-1.5">
+                {section.items.map(({ label, to, icon: Icon }) => (
+                  <li key={to}>
+                    <NavLink
+                      to={to}
+                      onClick={() => setSidebarOpen(false)}
+                      className={({ isActive }) =>
+                        `flex items-center gap-4 rounded-xl border px-4 py-3.5 text-sm font-medium transition ${
+                          isActive
+                            ? "border-nav-indicator/40 bg-nav-active text-on-nav-active"
+                            : "border-transparent text-ink-soft hover:bg-nav-hover/70 hover:text-ink"
+                        }`
+                      }
+                    >
+                      <Icon size={20} strokeWidth={1.6} />
+                      <span className="flex-1">{label}</span>
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </nav>
 
         {/* Footer */}
