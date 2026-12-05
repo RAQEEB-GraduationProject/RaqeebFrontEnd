@@ -53,3 +53,40 @@ A throw-away Node script (not added to the repo; the project has no test runner)
 
 ## 8. Remaining backend dependencies
 Resolve/escalate/review/notes, Admin acknowledge, more severity levels, assigned doctor, server-side date/severity/search/paging (or a cap indicator such as a true total), alert export, real-time delivery, and an alert→check-in view in the dashboard (the `checkInId` is returned but no UI uses it yet).
+
+---
+
+## 9. UI adjustment: placeholders and Refresh removal
+
+### Shared marker
+`src/components/common/PlannedFeature.jsx`: `PlannedAction` (dashed, greyed button-look, `aria-disabled`, tooltip) and `PlannedBadge`, both with the text **"Still working on it"**. No click handler, no state, no request, no toast, so nothing can run or look successful.
+
+### Removed Refresh
+- Removed from the Alerts list header (`AlertsView`) and the Patient details › Alerts tab. Alerts still load when a page opens, after a supported acknowledge, and on the nurse layout's visibility refresh (unchanged).
+- The error states keep a **"Try again"** button (Alerts list and patient tab) so a failed load can be retried; it is not a Refresh control. Symptoms Library's Refresh was not part of this change and stays.
+
+### Symptoms Library (Rules › Symptoms Library)
+UI-only, all inert: **Add symptom** (page toolbar), **Update symptom** and **Delete symptom** (details drawer footer). Existing GET and read-only features unchanged.
+
+### Alerts: connected vs placeholder
+| Feature | Admin | Doctor | Nurse | Status |
+|---|---|---|---|---|
+| List, filters, details, patient tab, severity (Urgent/High), status (Open/Acknowledged), reported-by, acknowledged by/at, response time | ✔ | ✔ | ✔ | **Real** (`GET /Alerts`) |
+| Acknowledge ("seen") | – | ✔ | ✔ | **Real** (`PATCH /Alerts/{id}/acknowledge`, Doctor/Nurse only; there is no separate "Seen" in the backend, acknowledge is "I have seen this alert") |
+| Resolve | ✔ | ✔ | – | Placeholder |
+| Review ("Mark as reviewed") | – | ✔ | ✔ | Placeholder |
+| Escalate | – | ✔ | ✔ | Placeholder |
+| Add note / Internal notes section | ✔ | ✔ | ✔ | Placeholder |
+| Alert history / timeline, Escalated and Resolved statuses | ✔ | ✔ | ✔ | Placeholder card; no entries are drawn |
+| Assigned doctor, Source, Rule (details) | ✔ | ✔ | ✔ | Placeholder badge (not returned by the backend) |
+| Export (list header) | ✔ | – | – | Placeholder |
+| Patient tab | one "Planned: Review, Escalate, Resolve, Add note, Alert history" strip for the tab, no per-alert clutter |
+
+Role split follows the previous mock pages (Resolve: Admin + Doctor; Review: Doctor + Nurse; Notes: all). **Escalate was not a button in the mock** (only a status/timeline step), so showing it to Doctor and Nurse is my assumption; the four-colour severity and the doctor *filter* were not restored (severity stays Urgent/High, the only values that exist).
+
+### Files changed in this adjustment
+Created: `src/components/common/PlannedFeature.jsx`.
+Modified: `src/components/alerts/AlertsView.jsx`, `src/components/alerts/AlertDetails.jsx`, `src/components/patientDetails/alerts/PatientAlerts.jsx`, `src/pages/admin/alertsList/AlertsList.jsx`, `src/pages/doctor/doctorAlerts/DoctorAlerts.jsx`, `src/pages/nurse/nurseAlerts/NurseAlerts.jsx`, `src/pages/admin/symptomsLibrary/SymptomsLibrary.jsx`, `src/pages/admin/symptomsLibrary/components/SymptomDetailsDrawer.jsx`, this report.
+
+### Verification
+ESLint on all of these: clean. `npm run build`: succeeds. The earlier 13 checks still pass, plus 8 server-side-rendering checks (Doctor/Nurse/Admin details show exactly the right real and planned actions; acknowledged alerts lose Acknowledge; no timeline items are drawn; no Refresh in the list; planned Export only when requested; Symptoms drawer and page placeholders; the planned component contains no state, request or toast code). Not tested: browser rendering/clicking, visual layout.

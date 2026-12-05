@@ -1,5 +1,7 @@
 import { useEffect } from "react";
-import { X } from "lucide-react";
+import { Pencil, Trash2, X } from "lucide-react";
+
+import { PlannedAction } from "../../../../components/common/PlannedFeature";
 
 import { symptomTitle, typeLabel } from "../symptomHelpers";
 
@@ -123,7 +125,13 @@ const SymptomDetailsDrawer = ({ symptom, onClose }) => {
           )}
         </div>
 
-        <footer className="flex justify-end border-t border-line-soft px-7 py-5">
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft px-7 py-5">
+          {/* Planned: the backend has no update / delete endpoints, so these do nothing. */}
+          <div className="flex flex-wrap gap-2">
+            <PlannedAction icon={Pencil} label="Update symptom" />
+            <PlannedAction icon={Trash2} label="Delete symptom" />
+          </div>
+
           <button
             type="button"
             onClick={onClose}

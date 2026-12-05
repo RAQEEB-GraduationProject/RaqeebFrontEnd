@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
-import { ChevronDown, RefreshCw, Search } from "lucide-react";
+import { ChevronDown, Download, RefreshCw, Search } from "lucide-react";
+
+import { PlannedAction } from "../common/PlannedFeature";
 
 import AlertDetails from "./AlertDetails";
 import { SeverityBadge, StatusBadge } from "./badges";
@@ -75,12 +77,17 @@ const Message = ({ title, text, actionLabel, onAction }) => (
     patientPath       (patientId) => the role's patient details URL
     onAcknowledge     pass for Doctor / Nurse; omit (Admin) and the button is not rendered
     acknowledgingId   id of the alert being acknowledged right now
-    onRefresh, isLoading, isLoaded, error   data-source state
+    plannedActions    planned (not built) actions to show as "Still working on it"
+    plannedExport     show the planned (not built) Export action
+    onRefresh         the Refresh button and the error state's "Try again"
+    isLoading, isLoaded, error   data-source state
 */
 const AlertsView = ({
   alerts,
   patientPath,
   subtitle = "Alerts raised from patients' daily check-ins.",
+  plannedActions = [],
+  plannedExport = false,
   isLoading = false,
   isLoaded = false,
   error = null,
@@ -119,6 +126,7 @@ const AlertsView = ({
         patientPath={patientPath}
         isAcknowledging={acknowledgingId === selected.id}
         onBack={() => setSelectedId(null)}
+        plannedActions={plannedActions}
         onAcknowledge={onAcknowledge}
       />
     );
@@ -139,15 +147,21 @@ const AlertsView = ({
           <p className="mt-2 text-sm text-muted-strong">{subtitle}</p>
         </div>
 
-        <button
-          type="button"
-          onClick={onRefresh}
-          disabled={isLoading}
-          className="flex items-center gap-2 rounded-xl border border-line bg-white px-5 py-3 text-sm font-semibold text-ink transition hover:bg-surface-soft disabled:cursor-not-allowed disabled:text-disabled-text"
-        >
-          <RefreshCw size={16} className={isLoading ? "animate-spin" : ""} />
-          Refresh
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Planned: the backend has no alert export. */}
+          {plannedExport && <PlannedAction icon={Download} label="Export" />}
+
+          {/* A fresh GET /Alerts; filters and search are kept. */}
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={isLoading}
+            className="flex items-center gap-2 rounded-xl border border-line bg-white px-5 py-3 text-sm font-semibold text-ink transition hover:bg-surface-soft disabled:cursor-not-allowed disabled:text-disabled-text"
+          >
+            <RefreshCw size={16} className={isLoading ? "animate-spin" : ""} />
+            {isLoading ? "Refreshing…" : "Refresh"}
+          </button>
+        </div>
       </header>
 
       {/* Filters: run in the browser over the fetched alerts */}

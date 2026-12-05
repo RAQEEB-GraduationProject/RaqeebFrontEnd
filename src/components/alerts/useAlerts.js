@@ -2,8 +2,8 @@ import { useEffect } from "react";
 
 import { useAlertsStore } from "../../store/alertsStore";
 
-// Data of the Alerts pages: loads on open (fresh each visit) and refreshes on
-// demand. No polling; the backend has no push either.
+// Data of the Alerts pages: loads on open (fresh each visit) and `refresh`
+// (the Refresh button) fetches again from the backend. No polling.
 export const useAlerts = () => {
   const items = useAlertsStore((state) => state.items);
   const isLoading = useAlertsStore((state) => state.isLoading);
@@ -13,7 +13,7 @@ export const useAlerts = () => {
   const fetchAlerts = useAlertsStore((state) => state.fetchAlerts);
 
   useEffect(() => {
-    fetchAlerts({ force: true });
+    fetchAlerts({ force: true, queue: false });
   }, [fetchAlerts]);
 
   return {
@@ -40,7 +40,7 @@ export const useOpenAlertCount = () => {
     const onVisible = () => {
       if (document.visibilityState !== "visible") return;
       if (Date.now() - useAlertsStore.getState().lastLoadedAt < MIN_REFRESH_MS) return;
-      fetchAlerts({ force: true });
+      fetchAlerts({ force: true, queue: false });
     };
 
     document.addEventListener("visibilitychange", onVisible);

@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
-import { Check, ChevronLeft } from "lucide-react";
+import { ArrowUpRight, Check, ChevronLeft, Eye, StickyNote } from "lucide-react";
+
+import { PlannedAction, PlannedBadge } from "../common/PlannedFeature";
 
 import { SeverityBadge, StatusBadge } from "./badges";
 import {
@@ -16,9 +18,17 @@ const Detail = ({ label, children }) => (
   </div>
 );
 
+// Planned (not built) actions: shown as "Still working on it", never executed.
+// The notes action lives in its own section below.
+const PLANNED_ACTIONS = {
+  review: { icon: Eye, label: "Mark as reviewed" },
+  resolve: { icon: Check, label: "Resolve alert" },
+  escalate: { icon: ArrowUpRight, label: "Escalate" },
+};
+
 // Details of one real alert. Acknowledge is only rendered when the role's page
 // passes onAcknowledge (Doctor / Nurse); the backend has no other action.
-const AlertDetails = ({ alert, patientPath, isAcknowledging, onBack, onAcknowledge }) => (
+const AlertDetails = ({ alert, patientPath, isAcknowledging, plannedActions = [], onBack, onAcknowledge }) => (
   <div className="space-y-8">
     <div>
       <button
@@ -40,6 +50,7 @@ const AlertDetails = ({ alert, patientPath, isAcknowledging, onBack, onAcknowled
           </div>
         </div>
 
+        <div className="flex flex-wrap items-center gap-3">
         {onAcknowledge && !alert.isAcknowledged && (
           <button
             type="button"
@@ -51,6 +62,13 @@ const AlertDetails = ({ alert, patientPath, isAcknowledging, onBack, onAcknowled
             {isAcknowledging ? "Acknowledging…" : "Acknowledge"}
           </button>
         )}
+
+        {plannedActions
+          .filter((key) => PLANNED_ACTIONS[key])
+          .map((key) => (
+            <PlannedAction key={key} {...PLANNED_ACTIONS[key]} />
+          ))}
+        </div>
       </div>
     </div>
 
@@ -82,8 +100,41 @@ const AlertDetails = ({ alert, patientPath, isAcknowledging, onBack, onAcknowled
           {alert.isAcknowledged && alert.acknowledgedAt ? formatCairoDateTime(alert.acknowledgedAt) : null}
         </Detail>
         <Detail label="Response time">{formatResponse(getResponseMinutes(alert))}</Detail>
+        {/* Not returned by the backend yet. */}
+        <Detail label="Assigned doctor">
+          <PlannedBadge />
+        </Detail>
+        <Detail label="Source">
+          <PlannedBadge />
+        </Detail>
+        <Detail label="Rule">
+          <PlannedBadge />
+        </Detail>
       </div>
     </section>
+
+    <div className="grid items-start gap-6 lg:grid-cols-2">
+      {plannedActions.includes("note") && (
+        <section className="rounded-3xl border border-line bg-white p-6 shadow-sm sm:p-7">
+          <h2 className="text-base font-medium text-ink">Internal notes</h2>
+          <p className="mt-1 text-xs text-muted">Notes for the care team are not available yet.</p>
+          <div className="mt-5">
+            <PlannedAction icon={StickyNote} label="Add note" />
+          </div>
+        </section>
+      )}
+
+      <section className="rounded-3xl border border-line bg-white p-6 shadow-sm sm:p-7">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-base font-medium text-ink">Alert history</h2>
+          <PlannedBadge />
+        </div>
+        <p className="mt-3 text-sm text-muted-strong">
+          The alert timeline (escalation, review and resolution steps) and the Escalated / Resolved statuses are not
+          available yet. The server currently provides only when the alert was generated and acknowledged, shown above.
+        </p>
+      </section>
+    </div>
   </div>
 );
 

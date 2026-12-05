@@ -27,13 +27,23 @@ const initialState = {
 export const useAlertsStore = create((set, get) => {
   // Bumped by reset() (logout): an answer from before it is ignored.
   let generation = 0;
+  // A forced fetch asked for while one is running: runs once after it (never
+  // two requests at the same time, and an answer from before an acknowledge is
+  // not the last word).
+  let queued = false;
 
   return {
     ...initialState,
 
-    // `force` = fetch again even if a list is already there.
-    fetchAlerts: async ({ force = false } = {}) => {
-      if (get().isLoading || (get().isLoaded && !force)) return;
+    // `force` = fetch again even if a list is already there. If a request is
+    // already running, a forced call is queued once (`queue`, default) so its
+    // result is fresh; callers that only want "load if idle" pass queue: false.
+    fetchAlerts: async ({ force = false, queue = true } = {}) => {
+      if (get().isLoading) {
+        if (force && queue) queued = true;
+        return;
+      }
+      if (get().isLoaded && !force) return;
 
       const requestGeneration = generation;
       set({ isLoading: true, error: null });
@@ -46,6 +56,11 @@ export const useAlertsStore = create((set, get) => {
         if (requestGeneration !== generation) return;
         // A list that was already shown stays; only the error is added.
         set({ isLoading: false, error: getErrorMessage(error) });
+      }
+
+      if (queued && requestGeneration === generation) {
+        queued = false;
+        get().fetchAlerts({ force: true });
       }
     },
 
@@ -82,6 +97,7 @@ export const useAlertsStore = create((set, get) => {
 
     reset: () => {
       generation += 1;
+      queued = false;
       set(initialState);
     },
   };

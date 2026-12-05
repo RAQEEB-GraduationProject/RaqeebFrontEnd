@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronRight, RefreshCw, Search, TriangleAlert } from "lucide-react";
+import { ChevronDown, ChevronRight, Plus, Search, TriangleAlert } from "lucide-react";
 
 import { useSymptomStore } from "../../../store/symptomStore";
+import { PlannedAction } from "../../../components/common/PlannedFeature";
 import SymptomDetailsDrawer from "./components/SymptomDetailsDrawer";
 import { normalizeText, symptomTitle } from "./symptomHelpers";
 
@@ -110,15 +111,10 @@ const SymptomsLibrary = ({ embedded = false }) => {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => fetchLibrary({ force: true })}
-          disabled={isLoading}
-          className="flex items-center gap-2 rounded-xl border border-line bg-white px-5 py-3 text-sm font-semibold text-ink transition hover:bg-surface-soft disabled:cursor-not-allowed disabled:text-disabled-text"
-        >
-          <RefreshCw size={16} className={isLoading ? "animate-spin" : ""} />
-          Refresh
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Planned: the backend has no create endpoint, so this does nothing. */}
+          <PlannedAction icon={Plus} label="Add symptom" />
+        </div>
       </header>
 
       {isLoaded && (

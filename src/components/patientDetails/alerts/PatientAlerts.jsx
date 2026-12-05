@@ -1,6 +1,7 @@
 import { useParams } from "react-router-dom";
 import { Check, RefreshCw } from "lucide-react";
 
+import { PlannedBadge } from "../../common/PlannedFeature";
 import { SeverityBadge, StatusBadge } from "../../alerts/badges";
 import { useAcknowledge } from "../../alerts/useAcknowledge";
 import {
@@ -34,8 +35,16 @@ const PatientAlerts = () => {
   const acknowledge = useAcknowledge();
   const acknowledgingId = useAlertsStore((state) => state.acknowledgingId);
   const { items, error, isLoading, retry } = usePatientAlerts(patientId);
+  const fetchAlerts = useAlertsStore((state) => state.fetchAlerts);
 
   const canAcknowledge = CAN_ACKNOWLEDGE.includes(role);
+
+  // A fresh GET /Alerts?patientId=...; the Nurse's open-alert dot comes from the
+  // hospital-scope list, so that one is fetched again too (nurses only).
+  const refresh = () => {
+    retry();
+    if (role === "nurse") fetchAlerts({ force: true });
+  };
 
   return (
     <div className="space-y-5">
@@ -47,14 +56,26 @@ const PatientAlerts = () => {
 
         <button
           type="button"
-          onClick={retry}
+          onClick={refresh}
           disabled={isLoading}
           className="flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2 text-sm font-semibold text-ink transition hover:bg-surface-soft disabled:cursor-not-allowed disabled:text-disabled-text"
         >
           <RefreshCw size={16} className={isLoading ? "animate-spin" : ""} />
-          Refresh
+          {isLoading ? "Refreshing…" : "Refresh"}
         </button>
+
       </div>
+
+      {/* Planned for alerts (not built): shown once for the tab, never executed. */}
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-surface-soft px-4 py-3 text-xs text-muted-strong">
+        <span className="font-semibold text-ink-soft">Planned:</span>
+        {["Review", "Escalate", "Resolve", "Add note", "Alert history"].map((name) => (
+          <span key={name} className="inline-flex items-center gap-1.5">
+            {name}
+            <PlannedBadge />
+          </span>
+        ))}
+      </p>
 
       {error && items && (
         <p role="alert" className="rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger-text">
@@ -67,6 +88,13 @@ const PatientAlerts = () => {
           <Notice>
             <p className="font-semibold text-ink">Couldn&apos;t load alerts</p>
             <p className="mt-1">{error}</p>
+            <button
+              type="button"
+              onClick={refresh}
+              className="mt-5 rounded-xl border border-line bg-white px-4 py-2 text-sm font-semibold text-ink transition hover:bg-surface-soft"
+            >
+              Try again
+            </button>
           </Notice>
         ) : (
           <Notice>Loading alerts…</Notice>

@@ -20,6 +20,10 @@ const initialState = {
 export const usePatientAlertsStore = create((set, get) => {
   // Id of the latest request: only that one may write its answer.
   let latestRequest = 0;
+  // A forced fetch asked for while one is running: runs once after it, so an
+  // answer from before an acknowledge is never the last word and two requests
+  // never run at the same time.
+  let queuedFor = null;
 
   return {
     ...initialState,
@@ -28,7 +32,10 @@ export const usePatientAlertsStore = create((set, get) => {
       const current = get();
 
       // One request per patient at a time (covers StrictMode's double effect).
-      if (current.isLoading && current.patientId === patientId && !force) return;
+      if (current.isLoading && current.patientId === patientId) {
+        if (force) queuedFor = patientId;
+        return;
+      }
 
       const request = ++latestRequest;
 
@@ -47,6 +54,12 @@ export const usePatientAlertsStore = create((set, get) => {
         if (request !== latestRequest) return;
         set({ isLoading: false, error: getErrorMessage(error) });
       }
+
+      if (queuedFor !== null) {
+        const next = queuedFor;
+        queuedFor = null;
+        if (next === get().patientId) get().fetchAlerts(next);
+      }
     },
 
     // Fetches the shown patient's alerts again (after an acknowledge), if any.
@@ -57,6 +70,7 @@ export const usePatientAlertsStore = create((set, get) => {
 
     reset: () => {
       latestRequest += 1;
+      queuedFor = null;
       set(initialState);
     },
   };
