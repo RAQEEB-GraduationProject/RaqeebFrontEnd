@@ -19,7 +19,7 @@ import DiagnosticsTab from "../pages/doctor/doctorPatientDetails/tabs/Diagnostic
 import PatientCareTab from "../pages/doctor/doctorPatientDetails/tabs/PatientCareTab";
 import ClinicalAnalysisTab from "../pages/doctor/doctorPatientDetails/tabs/ClinicalAnalysisTab";
 import AlertsTab from "../pages/doctor/doctorPatientDetails/tabs/AlertsTab";
-import CtcaeRules from "../pages/admin/ctcaeRules/CtcaeRules";
+import Rules from "../pages/admin/rules/Rules";
 import AlertsList from "../pages/admin/alertsList/AlertsList";
 import Reports from "../pages/admin/reports/Reports";
 import AuditLog from "../pages/admin/auditLog/AuditLog";
@@ -67,7 +67,10 @@ const adminRoutes = (
       <Route path="clinical-analysis" element={<ClinicalAnalysisTab />} />
       <Route path="alerts" element={<AlertsTab />} />
     </Route>
-    <Route path="ctcae" element={<CtcaeRules />} />
+    <Route path="rules" element={<Rules />} />
+    {/* Old URLs (bookmarks) of the two pages now merged into Rules. */}
+    <Route path="symptoms" element={<Navigate to="/admin/rules?section=symptoms" replace />} />
+    <Route path="ctcae" element={<Navigate to="/admin/rules?section=ctcae" replace />} />
     <Route path="alerts" element={<AlertsList />} />
     <Route path="reports" element={<Reports />} />
     <Route path="audit-log" element={<AuditLog />} />

@@ -27,7 +27,12 @@ const navSections = [
       { label: "Dashboard", to: "/admin/dashboard", icon: LayoutGrid },
       { label: "Users", to: "/admin/users", icon: UserPlus },
       { label: "Patients", to: "/admin/patients", icon: Users },
-      { label: "CTCAE Rules", to: "/admin/ctcae", icon: ClipboardCheck },
+      {
+        label: "Rules",
+        to: "/admin/rules",
+        icon: ClipboardCheck,
+        keywords: ["ctcae", "symptoms", "symptoms library", "grading"],
+      },
       { label: "Alerts", to: "/admin/alerts", icon: Bell },
       { label: "Reports", to: "/admin/reports", icon: BarChart3 },
     ],

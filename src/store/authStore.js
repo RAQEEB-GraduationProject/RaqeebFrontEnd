@@ -15,6 +15,7 @@ import { usePatientStore } from "./patientStore";
 import { useUserStore } from "./userStore";
 import { useAssignmentStore } from "./assignmentStore";
 import { useAuditLogStore } from "./auditLogStore";
+import { useSymptomStore } from "./symptomStore";
 
 // Stores holding data of the signed-in session (role/hospital scoped). Each
 // reset() also makes requests started before logout ignore their answers.
@@ -29,6 +30,7 @@ const SESSION_STORES = [
   useUserStore,
   useAssignmentStore,
   useAuditLogStore,
+  useSymptomStore,
 ];
 
 const emptySession = {

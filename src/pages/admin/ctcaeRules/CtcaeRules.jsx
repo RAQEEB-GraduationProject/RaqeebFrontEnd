@@ -100,7 +100,8 @@ const notify = (title) =>
   });
 
 // Changes live in React state only: they are lost on page reload.
-const CtcaeRules = () => {
+// `embedded`: shown inside the Rules page, which provides the page title.
+const CtcaeRules = ({ embedded = false }) => {
   const [rules, setRules] = useState(initialRules);
 
   const [search, setSearch] = useState("");
@@ -212,10 +213,15 @@ const CtcaeRules = () => {
       {/* Heading */}
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-4xl font-medium text-ink">CTCAE rules</h1>
+          {embedded ? (
+            <h2 className="text-2xl font-medium text-ink">CTCAE grading rules</h2>
+          ) : (
+            <h1 className="text-4xl font-medium text-ink">CTCAE rules</h1>
+          )}
 
           <p className="mt-2 text-sm text-muted-strong">
             Configure grading thresholds used by the hospital monitoring engine.
+            {embedded && " They define how clinical severity grades are determined from patient symptom responses."}
           </p>
         </div>
 
